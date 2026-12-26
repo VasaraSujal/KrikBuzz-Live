@@ -2,6 +2,7 @@ import type { Server as HttpServer } from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
 import { getBallsSince } from '../services/matchEngine.js';
 import { matchBus, type MatchEventPayload } from '../services/redisBus.js';
+import { registerWsClient } from '../services/simulator.js';
 
 export function attachWebSocketHub(server: HttpServer): WebSocketServer {
   const wss = new WebSocketServer({ server, path: '/ws' });
@@ -11,6 +12,8 @@ export function attachWebSocketHub(server: HttpServer): WebSocketServer {
     const matchId = url.searchParams.get('matchId') || 'demo';
     const sinceParam = url.searchParams.get('since');
     const sinceSeq = sinceParam !== null && !Number.isNaN(Number(sinceParam)) ? Number(sinceParam) : 0;
+
+    registerWsClient(1);
 
     let replaying = true;
     let lastSentSeq = sinceSeq;
@@ -88,13 +91,19 @@ export function attachWebSocketHub(server: HttpServer): WebSocketServer {
     })();
 
     ws.on('error', () => {
-      closed = true;
-      if (unsubscribe) unsubscribe();
+      if (!closed) {
+        closed = true;
+        registerWsClient(-1);
+        if (unsubscribe) unsubscribe();
+      }
     });
 
     ws.on('close', () => {
-      closed = true;
-      if (unsubscribe) unsubscribe();
+      if (!closed) {
+        closed = true;
+        registerWsClient(-1);
+        if (unsubscribe) unsubscribe();
+      }
     });
   });
 

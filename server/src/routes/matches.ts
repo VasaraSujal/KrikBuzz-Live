@@ -12,7 +12,7 @@ import {
   getMatchScorecard,
   recordBall,
 } from '../services/matchEngine.js';
-import { simulateNextBall } from '../services/simulator.js';
+import { simulateNextBall, touchMatchActivity } from '../services/simulator.js';
 import { getLeaderboard } from '../services/predictions.js';
 import { checkChatRateLimit } from '../services/rateLimit.js';
 import { answerMatchQuestion, moderateChatMessage } from '../services/gemini.js';
@@ -21,6 +21,11 @@ import { getVapidPublicKey } from '../services/push.js';
 import type { MatchRecord } from '../types.js';
 
 export const matchesRouter = Router();
+
+matchesRouter.use((_req, _res, next) => {
+  touchMatchActivity();
+  next();
+});
 
 const paramId = (v: string | string[]): string => (Array.isArray(v) ? v[0] : v);
 
