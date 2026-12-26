@@ -1,4 +1,4 @@
-const CACHE_NAME = 'krikbuzz-live-v1';
+const CACHE_NAME = 'krikbuzz-live-v2';
 const SHELL_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -20,13 +20,21 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  // Network-first for API match data so offline fans still see cached scorecard
-  if (url.pathname.startsWith('/api/matches')) {
+
+  // Network-first for HTML/navigation and API match data so new deployments never serve stale JS hashes
+  if (
+    request.mode === 'navigate' ||
+    url.pathname === '/' ||
+    url.pathname.endsWith('.html') ||
+    url.pathname.includes('/api/matches')
+  ) {
     event.respondWith(
       fetch(request)
         .then((resp) => {
-          const copy = resp.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          if (resp.ok) {
+            const copy = resp.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
           return resp;
         })
         .catch(() => caches.match(request))
@@ -34,7 +42,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first fallback for app shell
+  // Cache-first fallback for immutable hashed assets
   event.respondWith(
     caches.match(request).then((cached) => cached || fetch(request))
   );
