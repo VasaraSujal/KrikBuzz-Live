@@ -137,13 +137,44 @@ export async function simulateNextBall(matchId: string) {
 
 let demoTimer: NodeJS.Timeout | null = null;
 let demoBusy = false;
+const IDLE_PAUSE_MS = 3 * 60 * 1000;
+let lastActivityMs = Date.now();
+let isPaused = false;
+let activeWsConnections = 0;
+
+export function registerWsClient(delta: 1 | -1): void {
+  activeWsConnections = Math.max(0, activeWsConnections + delta);
+  if (delta === 1) {
+    touchMatchActivity();
+  }
+}
+
+export function touchMatchActivity(): void {
+  const wasPaused = isPaused;
+  lastActivityMs = Date.now();
+  isPaused = false;
+  if (wasPaused && config.enableDemoSimulator && !demoBusy) {
+    demoBusy = true;
+    void simulateNextBall('demo')
+      .catch((err) => console.error('Demo simulator resume tick error:', err))
+      .finally(() => {
+        demoBusy = false;
+      });
+  }
+}
 
 export function startDemoSimulator(): void {
   if (!config.enableDemoSimulator || demoTimer) return;
 
-  const intervalMs = Math.max(3000, config.demoBallIntervalMs);
+  lastActivityMs = Date.now();
+  const intervalMs = Math.max(500, Math.min(config.demoBallIntervalMs, 2900));
   demoTimer = setInterval(() => {
     if (demoBusy) return;
+    if (activeWsConnections === 0 && Date.now() - lastActivityMs > IDLE_PAUSE_MS) {
+      isPaused = true;
+      return;
+    }
+    isPaused = false;
     demoBusy = true;
     void simulateNextBall('demo')
       .catch((err) => console.error('Demo simulator tick error:', err))

@@ -67,10 +67,14 @@ class MatchEventBus {
   async publish(matchId: string, event: MatchEventPayload): Promise<void> {
     const channel = this.channelName(matchId);
     if (this.redisReady && this.pub) {
-      await this.pub.publish(channel, JSON.stringify(event));
-    } else {
-      this.localEmitter.emit(channel, event);
+      try {
+        await this.pub.publish(channel, JSON.stringify(event));
+        return;
+      } catch {
+        // Fall back to in-process bus if Redis quota/connection fails
+      }
     }
+    this.localEmitter.emit(channel, event);
   }
 
   async subscribe(matchId: string, handler: (event: MatchEventPayload) => void): Promise<() => void> {
