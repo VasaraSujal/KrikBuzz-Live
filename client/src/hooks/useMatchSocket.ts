@@ -58,8 +58,10 @@ export function useMatchSocket({
       }
 
       setStatus(retryRef.current > 0 ? 'reconnecting' : 'connecting');
+      const envWs = (import.meta.env.VITE_WS_URL ?? '').replace(/\/+$/, '');
       const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const url = `${proto}//${window.location.host}/ws?matchId=${encodeURIComponent(matchId)}&since=${lastSeqRef.current}`;
+      const baseWs = envWs || `${proto}//${window.location.host}`;
+      const url = `${baseWs}/ws?matchId=${encodeURIComponent(matchId)}&since=${lastSeqRef.current}`;
       ws = new WebSocket(url);
 
       ws.onopen = () => {

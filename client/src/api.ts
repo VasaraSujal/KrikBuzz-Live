@@ -47,6 +47,8 @@ export function loadOfflineSnapshot(
   }
 }
 
+const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
+
 async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
   const { token } = getStoredAuth();
   const headers: Record<string, string> = {
@@ -57,7 +59,7 @@ async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(url, { ...options, headers });
+  const res = await fetch(`${API_BASE}${url}`, { ...options, headers });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const err = new Error(data.error || `Request failed (${res.status})`) as Error & {
