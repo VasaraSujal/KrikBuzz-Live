@@ -162,7 +162,19 @@ erDiagram
 
 ---
 
-## 7. Walkthrough: What Breaks First at 100,000 Concurrent Fans?
+## 7. Architectural Trade-offs
+
+| Decision | Choice Made | Alternative Considered | Trade-off & Rationale |
+| :--- | :--- | :--- | :--- |
+| **WebSocket Transport** | Native `ws` (`/ws?matchId=<id>&since=<seq>`) | Socket.IO | `ws` has lower per-connection memory/framing overhead and matches the exact `/ws` URL contract cleanly, at the cost of implementing reconnect backoff and `since` replay explicitly in `useMatchSocket.ts` and `hub.ts`. |
+| **Ball Sequencing & Scorecard** | PostgreSQL `FOR UPDATE` transaction + deterministic replay from `balls` | Redis-only counter + cached JSON | Computing scorecards deterministically from persisted `balls` guarantees zero drift between live feed and Q&A stats, trading slight read computation for strict consistency. |
+| **AI Commentary Latency** | Async fire-and-forget `commentary` event after `ball` broadcast | Waiting for Gemini before broadcasting `ball` | Keeps live score updates `< 1s` regardless of LLM latency; UI briefly shows `"Generating AI commentary..."` until the async update arrives. |
+| **Chat Rate Limit** | Atomic Redis `MULTI` sorted-set window + in-memory fallback | Fixed-window `INCR` or DB count | Sliding window prevents boundary-burst exploits (`5` msgs / `10s`) and falls back gracefully if Redis is unavailable. |
+| **Cloud Free-Tier Hosting** | Vercel (SPA) + Render (API/WS) + Neon (PG) + Upstash (Redis) | Single-host VPS | Zero cost with global CDN for the frontend and persistent WebSockets on Render; free-tier Render sleeps after 15m idle (~30s cold start). |
+
+---
+
+## 8. Walkthrough: What Breaks First at 100,000 Concurrent Fans?
 
 1. **Single-Node WebSocket Memory & Fan-Out Bottleneck**:
    - **What breaks**: Holding 100k open TCP/WebSocket connections on one Node.js process exhausts OS file descriptors (`ulimit -n`), heap memory, and single-threaded event-loop CPU when serializing JSON 100k times per ball.

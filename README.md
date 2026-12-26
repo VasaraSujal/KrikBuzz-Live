@@ -1,5 +1,9 @@
 # Krikbuzz Live — Real-Time Cricket Match Centre with AI
 
+- **Live Frontend (Vercel)**: https://krik-buzz-live-two.vercel.app/
+- **Live Backend API & WebSocket (Render)**: https://krikbuzz-live-dwp1.onrender.com/ (`GET /api/health`)
+- **GitHub Repository**: https://github.com/VasaraSujal/KrikBuzz-Live
+
 **Krikbuzz Live** is a full-stack, mobile-first real-time cricket match centre engineered for **sub-second score delivery (`< 1s`)**, **zero-gap WebSocket reconnect replay**, **over-by-over fan predictions with live leaderboards**, **AI-moderated fan chat**, and **grounded Gemini AI commentary & Q&A**.
 
 Built as a production-style monorepo (`server/` + `client/` + `docker-compose.yml`), it solves the hardest real-time sports engineering challenges: keeping 50+ concurrent clients synchronized under 1 second, recovering missed deliveries without gaps or duplicates on flaky mobile networks, and preventing LLM hallucinations by grounding every AI answer in deterministic PostgreSQL match statistics.
@@ -301,3 +305,18 @@ npm --prefix client run build
 
 - **Unit Suite (`server/src/__tests__/unit.test.ts` — 7 tests)**: Verifies legal-ball overs math, prediction bucket mapping & adjacent scoring (`10`/`3`/`0`), 5-in-10s rate limiter, chat moderation, and AI grounding/refusal.
 - **Contract & Realtime Suite (`server/src/__tests__/contract.test.ts` — 2 tests)**: Verifies `/api/health`, signup/login & admin RBAC, prediction locking & duplicate rejection, AI chat moderation (`422`) & rate limiting (`429`), grounded `/ask`, **50 concurrent WebSocket clients receiving a simulated ball in `< 1s`**, and `since=<seq>` ordered reconnect replay.
+
+---
+
+## AI Usage Log
+
+### In-App Runtime AI (Google Gemini 2.5 Flash)
+- **Non-Blocking Ball Commentary (`server/src/services/gemini.ts`)**: Generates 1-line delivery commentary from single-ball JSON after the live `ball` event is already broadcast.
+- **Chat Moderation (`POST /api/matches/:id/chat`)**: Evaluates fan messages for abuse/toxicity alongside a fast regex guard, returning HTTP `422` for blocked content.
+- **Grounded Match Q&A (`POST /api/matches/:id/ask`)**: Injects deterministic PostgreSQL scorecard stats and recent balls with strict refusal instructions so no numbers are invented.
+- **Innings Summary (`G2`)**: Generates 3-bullet innings highlights from stored innings stats when an innings ends.
+- **Resilient Fallbacks**: Every AI function includes deterministic local fallbacks if `GEMINI_API_KEY` is unset or rate-limited.
+
+### Development & Design Tooling
+- **Google Stitch (`StitchMCP`)**: Used to design the light-first editorial `DESIGN.md` system and 4 core screen layouts before implementing them dynamically in React.
+- **Antigravity AI Assistant**: Used for full-stack scaffolding, TypeScript/React implementation, Vitest contract/load testing, and documentation review.
